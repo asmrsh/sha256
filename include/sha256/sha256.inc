@@ -1,12 +1,12 @@
-# asm-sha256/sha256.inc — FIPS 180-4 SHA-256 in pure x86_64 GAS assembly (zero libc)
-# Namespace prefix: asm_sha256_
+# sha256/sha256.inc — FIPS 180-4 SHA-256 in pure x86_64 GAS assembly (zero libc)
+# Namespace prefix: sha256_
 
-.ifndef ASM_SHA256_INC
-.equ ASM_SHA256_INC, 1
+.ifndef SHA256_INC
+.equ SHA256_INC, 1
 
-.section .rodata.asm_sha256_k,"aG",@progbits,asm_sha256_k,comdat
+.section .rodata.sha256_k,"aG",@progbits,sha256_k,comdat
 .align 4
-asm_sha256_k:
+sha256_k:
     .long 0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5
     .long 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5
     .long 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3
@@ -24,18 +24,18 @@ asm_sha256_k:
     .long 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208
     .long 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
 
-asm_sha256_iv:
+sha256_iv:
     .long 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a
     .long 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
 
-.Lasm_sha256_hextab:
+.Lsha256_hextab:
     .ascii "0123456789abcdef"
 
 # Internal: compress one 64-byte block
 # rdi = uint32_t state[8], rsi = const uint8_t block[64]
-.section .text.asm_sha256_compress,"axG",@progbits,asm_sha256_compress,comdat
-.globl asm_sha256_compress
-asm_sha256_compress:
+.section .text.sha256_compress,"axG",@progbits,sha256_compress,comdat
+.globl sha256_compress
+sha256_compress:
     pushq %rbp
     pushq %rbx
     pushq %r12
@@ -95,7 +95,7 @@ asm_sha256_compress:
     movl  24(%rdi), %r14d
     movl  28(%rdi), %r15d
 
-    leaq  asm_sha256_k(%rip), %rbp
+    leaq  sha256_k(%rip), %rbp
     xorq  %rcx, %rcx
 3:
     # S1 = ror(e,6) ^ ror(e,11) ^ ror(e,25)
@@ -179,9 +179,9 @@ asm_sha256_compress:
     ret
 
 # rdi = const uint8_t *data, rsi = size_t len, rdx = uint8_t out32[32]
-.section .text.asm_sha256_hash,"axG",@progbits,asm_sha256_hash,comdat
-.globl asm_sha256_hash
-asm_sha256_hash:
+.section .text.sha256_hash,"axG",@progbits,sha256_hash,comdat
+.globl sha256_hash
+sha256_hash:
     pushq %r12
     pushq %r13
     pushq %r14
@@ -194,7 +194,7 @@ asm_sha256_hash:
     movq  %rdx, %r15         # out32 ptr
 
     # Init state
-    leaq  asm_sha256_iv(%rip), %rsi
+    leaq  sha256_iv(%rip), %rsi
     movq  %rsp, %rdi
     movq  $8, %rcx
     rep   movsl
@@ -205,7 +205,7 @@ asm_sha256_hash:
     jl    2f
     movq  %rsp, %rdi
     movq  %r12, %rsi
-    call  asm_sha256_compress
+    call  sha256_compress
     addq  $64, %r12
     subq  $64, %r13
     jmp   1b
@@ -229,7 +229,7 @@ asm_sha256_hash:
     # Need an extra block
     movq  %rsp, %rdi
     leaq  32(%rsp), %rsi
-    call  asm_sha256_compress
+    call  sha256_compress
     leaq  32(%rsp), %rdi
     xorl  %eax, %eax
     movq  $64, %rcx
@@ -243,7 +243,7 @@ asm_sha256_hash:
 
     movq  %rsp, %rdi
     leaq  32(%rsp), %rsi
-    call  asm_sha256_compress
+    call  sha256_compress
 
     # Write 32-byte big-endian digest to out32
     xorq  %rcx, %rcx
@@ -263,16 +263,16 @@ asm_sha256_hash:
     ret
 
 # rdi = const uint8_t *data, rsi = size_t len, rdx = char out_hex[65] (NUL-terminated)
-.section .text.asm_sha256_hex,"axG",@progbits,asm_sha256_hex,comdat
-.globl asm_sha256_hex
-asm_sha256_hex:
+.section .text.sha256_hex,"axG",@progbits,sha256_hex,comdat
+.globl sha256_hex
+sha256_hex:
     pushq %r12
     subq  $40, %rsp
     movq  %rdx, %r12
     movq  %rsp, %rdx
-    call  asm_sha256_hash
+    call  sha256_hash
 
-    leaq  .Lasm_sha256_hextab(%rip), %r8
+    leaq  .Lsha256_hextab(%rip), %r8
     xorq  %rcx, %rcx
 1:
     movzbl (%rsp,%rcx,1), %eax

@@ -2,8 +2,8 @@
 .ifndef ASMR_API_INC
 .equ ASMR_API_INC, 1
 
-.extern asm_sha256_compress          # in: rdi, rsi | clobber: rax, rcx, rdx, rdi, r8, r9, r10, r11 | ret: rax
-.extern asm_sha256_hash              # in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11 | ret: rax
-.extern asm_sha256_hex               # in: rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11 | ret: rax
+.extern sha256_compress          # in: rdi, rsi | clobber: rax, rcx, rdx, rdi, r8, r9, r10, r11 | ret: rax
+.extern sha256_hash              # in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11 | ret: rax
+.extern sha256_hex               # in: rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11 | ret: rax
 
 .endif
