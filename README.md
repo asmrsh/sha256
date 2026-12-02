@@ -11,3 +11,7 @@ asmr add sha256
 ```
 
 Part of the [`asmrsh`](https://github.com/asmrsh) zero-server assembly ecosystem.
+
+## Documentation
+
+[Project documentation](https://asmrsh.github.io/sha256/) is generated from the package manifest and assembly source. Run `asmr docs` to open the same reference locally.
