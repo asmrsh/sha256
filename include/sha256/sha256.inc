@@ -4,7 +4,9 @@
 .ifndef SHA256_INC
 .equ SHA256_INC, 1
 
-.section .rodata.sha256_k,"aG",@progbits,sha256_k,comdat
+.include "gas-macros/elf.inc"
+
+.gas_rodata_comdat sha256_k
 .align 4
 sha256_k:
     .long 0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5
@@ -33,7 +35,7 @@ sha256_iv:
 
 # Internal: compress one 64-byte block
 # rdi = uint32_t state[8], rsi = const uint8_t block[64]
-.section .text.sha256_compress,"axG",@progbits,sha256_compress,comdat
+.gas_comdat sha256_compress
 .globl sha256_compress
 sha256_compress:
     pushq %rbp
@@ -179,7 +181,7 @@ sha256_compress:
     ret
 
 # rdi = const uint8_t *data, rsi = size_t len, rdx = uint8_t out32[32]
-.section .text.sha256_hash,"axG",@progbits,sha256_hash,comdat
+.gas_comdat sha256_hash
 .globl sha256_hash
 sha256_hash:
     pushq %r12
@@ -263,7 +265,7 @@ sha256_hash:
     ret
 
 # rdi = const uint8_t *data, rsi = size_t len, rdx = char out_hex[65] (NUL-terminated)
-.section .text.sha256_hex,"axG",@progbits,sha256_hex,comdat
+.gas_comdat sha256_hex
 .globl sha256_hex
 sha256_hex:
     pushq %r12

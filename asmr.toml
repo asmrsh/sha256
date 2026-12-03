@@ -12,4 +12,4 @@ repository = "https://github.com/asmrsh/sha256"
 license = "MIT"
 
 [dependencies]
-
+gas-macros = "^0.1.2"
