@@ -1,6 +1,6 @@
 [package]
 name = "sha256"
-version = "0.2.0"
+version = "0.2.1"
 kind = "lib"
 arch = ["x86_64"]
 os = ["linux"]
