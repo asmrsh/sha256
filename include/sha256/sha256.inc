@@ -6,6 +6,18 @@
 
 .include "gas-macros/elf.inc"
 
+# SHA-256 big sigma (three rotations). Result in %eax, scratch %edx/%ebx.
+.macro sha256_sigma src, a, b, c
+    movl  \src, %eax
+    movl  \src, %edx
+    movl  \src, %ebx
+    rorl  $\a, %eax
+    rorl  $\b, %edx
+    rorl  $\c, %ebx
+    xorl  %edx, %eax
+    xorl  %ebx, %eax
+.endm
+
 .gas_rodata_comdat sha256_k
 .align 4
 sha256_k:
@@ -88,27 +100,17 @@ sha256_compress:
     jl    2b
 
     # Working vars: a=r8d, b=r9d, c=r10d, d=r11d, e=r12d, f=r13d, g=r14d, h=r15d
-    movl  0(%rdi),  %r8d
-    movl  4(%rdi),  %r9d
-    movl  8(%rdi),  %r10d
-    movl  12(%rdi), %r11d
-    movl  16(%rdi), %r12d
-    movl  20(%rdi), %r13d
-    movl  24(%rdi), %r14d
-    movl  28(%rdi), %r15d
+    .set .Lsha256_offset, 0
+    .irp reg, %r8d, %r9d, %r10d, %r11d, %r12d, %r13d, %r14d, %r15d
+        movl  .Lsha256_offset(%rdi), \reg
+        .set .Lsha256_offset, .Lsha256_offset + 4
+    .endr
 
     leaq  sha256_k(%rip), %rbp
     xorq  %rcx, %rcx
 3:
     # S1 = ror(e,6) ^ ror(e,11) ^ ror(e,25)
-    movl  %r12d, %eax
-    movl  %r12d, %edx
-    movl  %r12d, %ebx
-    rorl  $6, %eax
-    rorl  $11, %edx
-    rorl  $25, %ebx
-    xorl  %edx, %eax
-    xorl  %ebx, %eax
+    sha256_sigma %r12d, 6, 11, 25
     # ch = (e & f) ^ (~e & g)
     movl  %r12d, %edx
     andl  %r13d, %edx
@@ -124,14 +126,7 @@ sha256_compress:
     movl  %eax, 264(%rsp)    # save temp1
 
     # S0 = ror(a,2) ^ ror(a,13) ^ ror(a,22)
-    movl  %r8d, %eax
-    movl  %r8d, %edx
-    movl  %r8d, %ebx
-    rorl  $2, %eax
-    rorl  $13, %edx
-    rorl  $22, %ebx
-    xorl  %edx, %eax
-    xorl  %ebx, %eax
+    sha256_sigma %r8d, 2, 13, 22
     # maj = (a & b) ^ (a & c) ^ (b & c)
     movl  %r8d, %edx
     andl  %r9d, %edx
@@ -162,14 +157,11 @@ sha256_compress:
     jl    3b
 
     movq  256(%rsp), %rdi
-    addl  %r8d,  0(%rdi)
-    addl  %r9d,  4(%rdi)
-    addl  %r10d, 8(%rdi)
-    addl  %r11d, 12(%rdi)
-    addl  %r12d, 16(%rdi)
-    addl  %r13d, 20(%rdi)
-    addl  %r14d, 24(%rdi)
-    addl  %r15d, 28(%rdi)
+    .set .Lsha256_offset, 0
+    .irp reg, %r8d, %r9d, %r10d, %r11d, %r12d, %r13d, %r14d, %r15d
+        addl  \reg, .Lsha256_offset(%rdi)
+        .set .Lsha256_offset, .Lsha256_offset + 4
+    .endr
 
     addq  $288, %rsp
     popq  %r15
