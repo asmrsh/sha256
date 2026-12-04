@@ -140,15 +140,15 @@ sha256_compress: # asmr-api: in: rdi, rsi | clobber: rax, rcx, rdx, rdi, r8, r9,
     addl  %edx, %eax
 
     movl  264(%rsp), %edx    # temp1
-    # shift registers
-    movl  %r14d, %r15d       # h = g
-    movl  %r13d, %r14d       # g = f
-    movl  %r12d, %r13d       # f = e
-    movl  %r11d, %r12d       # e = d + temp1
+    # Shift h through e, then add temp1 to e.
+    .irp move, "%r14d, %r15d", "%r13d, %r14d", "%r12d, %r13d", "%r11d, %r12d"
+        movl  \move
+    .endr
     addl  %edx,  %r12d
-    movl  %r10d, %r11d       # d = c
-    movl  %r9d,  %r10d       # c = b
-    movl  %r8d,  %r9d        # b = a
+    # Shift d through b, then assign a = temp1 + temp2.
+    .irp move, "%r10d, %r11d", "%r9d, %r10d", "%r8d, %r9d"
+        movl  \move
+    .endr
     movl  %edx,  %r8d        # a = temp1 + temp2
     addl  %eax,  %r8d
 
