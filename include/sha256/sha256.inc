@@ -61,6 +61,18 @@ sha256_iv:
     xorl  \tmp2, \dst
 .endm
 
+# Swap byte order as each 32-bit word is copied.
+.macro sha256_swap_copy src, dst, count
+    xorq  %rcx, %rcx
+1:
+    movl  (\src,%rcx,4), %eax
+    bswapl %eax
+    movl  %eax, (\dst,%rcx,4)
+    incq  %rcx
+    cmpq  $\count, %rcx
+    jl    1b
+.endm
+
 # Internal: compress one 64-byte block
 # rdi = uint32_t state[8], rsi = const uint8_t block[64]
 .gas_comdat sha256_compress
@@ -72,14 +84,7 @@ sha256_compress:
     movq  %rdi, 256(%rsp)
 
     # Load W[0..15] big-endian
-    xorq  %rcx, %rcx
-1:
-    movl  (%rsi,%rcx,4), %eax
-    bswapl %eax
-    movl  %eax, (%rsp,%rcx,4)
-    incq  %rcx
-    cmpq  $16, %rcx
-    jl    1b
+    sha256_swap_copy %rsi, %rsp, 16
 
     # Expand W[16..63]
 2:
@@ -234,14 +239,7 @@ sha256_hash:
     sha256_compress_pad
 
     # Write 32-byte big-endian digest to out32
-    xorq  %rcx, %rcx
-4:
-    movl  (%rsp,%rcx,4), %eax
-    bswapl %eax
-    movl  %eax, (%r15,%rcx,4)
-    incq  %rcx
-    cmpq  $8, %rcx
-    jl    4b
+    sha256_swap_copy %rsp, %r15, 8
 
     addq  $128, %rsp
     gas_pop r15, r14, r13, r12
@@ -249,6 +247,7 @@ sha256_hash:
 
 .purgem sha256_clear_pad
 .purgem sha256_compress_pad
+.purgem sha256_swap_copy
 
 # rdi = const uint8_t *data, rsi = size_t len, rdx = char out_hex[65] (NUL-terminated)
 .gas_comdat sha256_hex
