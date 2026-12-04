@@ -73,10 +73,11 @@ sha256_iv:
     jl    1b
 .endm
 
+.globl sha256_compress, sha256_hash, sha256_hex
+
 # Internal: compress one 64-byte block
 # rdi = uint32_t state[8], rsi = const uint8_t block[64]
 .gas_comdat sha256_compress
-.globl sha256_compress
 sha256_compress: # asmr-api: in: rdi, rsi | clobber: rax, rcx, rdx, rdi, r8, r9, r10, r11 | ret: rax
     gas_push rbp, rbx, r12, r13, r14, r15
     subq  $288, %rsp       # [rsp..rsp+255] = W[64], [rsp+256] = state ptr
@@ -182,7 +183,6 @@ sha256_compress: # asmr-api: in: rdi, rsi | clobber: rax, rcx, rdx, rdi, r8, r9,
 
 # rdi = const uint8_t *data, rsi = size_t len, rdx = uint8_t out32[32]
 .gas_comdat sha256_hash
-.globl sha256_hash
 sha256_hash:
     gas_push r12, r13, r14, r15
     subq  $128, %rsp         # [rsp..31] = state[8], [rsp+32..95] = pad block[64]
@@ -245,7 +245,6 @@ sha256_hash:
 
 # rdi = const uint8_t *data, rsi = size_t len, rdx = char out_hex[65] (NUL-terminated)
 .gas_comdat sha256_hex
-.globl sha256_hex
 sha256_hex:
     gas_push r12
     subq  $40, %rsp
