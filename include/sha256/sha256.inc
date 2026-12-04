@@ -5,6 +5,7 @@
 .equ SHA256_INC, 1
 
 .include "gas-macros/elf.inc"
+.include "std/hex.inc"
 
 # SHA-256 big sigma (three rotations). Result in %eax, scratch %edx/%ebx.
 .macro sha256_sigma src, a, b, c
@@ -18,7 +19,7 @@
     xorl  %ebx, %eax
 .endm
 
-.gas_rodata_comdat sha256_k
+.section .rodata.sha256_k,"aG",@progbits,sha256_compress,comdat
 .align 4
 sha256_k:
     .long 0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5
@@ -38,15 +39,26 @@ sha256_k:
     .long 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208
     .long 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
 
-.gas_rodata_comdat sha256_iv
+.section .rodata.sha256_iv,"aG",@progbits,sha256_hash,comdat
 .align 4
 sha256_iv:
     .long 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a
     .long 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
 
-.gas_rodata_comdat sha256_hextab
-.Lsha256_hextab:
-    .ascii "0123456789abcdef"
+.section .rodata.sha256_hextab,"aG",@progbits,sha256_hex,comdat
+    std_hex_digits .Lsha256_hextab
+
+# Message schedule sigma: two rotations and a logical right shift.
+.macro sha256_schedule_sigma offset, dst, tmp1, tmp2, a, b, c
+    movl  \offset(%rsp,%rcx,4), \dst
+    movl  \dst, \tmp1
+    movl  \dst, \tmp2
+    rorl  $\a, \dst
+    rorl  $\b, \tmp1
+    shrl  $\c, \tmp2
+    xorl  \tmp1, \dst
+    xorl  \tmp2, \dst
+.endm
 
 # Internal: compress one 64-byte block
 # rdi = uint32_t state[8], rsi = const uint8_t block[64]
@@ -76,23 +88,9 @@ sha256_compress:
     # Expand W[16..63]
 2:
     # s0 = ror(W[i-15],7) ^ ror(W[i-15],18) ^ (W[i-15]>>3)
-    movl  -60(%rsp,%rcx,4), %eax
-    movl  %eax, %edx
-    movl  %eax, %r8d
-    rorl  $7, %eax
-    rorl  $18, %edx
-    shrl  $3, %r8d
-    xorl  %edx, %eax
-    xorl  %r8d, %eax
+    sha256_schedule_sigma -60, %eax, %edx, %r8d, 7, 18, 3
     # s1 = ror(W[i-2],17) ^ ror(W[i-2],19) ^ (W[i-2]>>10)
-    movl  -8(%rsp,%rcx,4), %edx
-    movl  %edx, %r8d
-    movl  %edx, %r9d
-    rorl  $17, %edx
-    rorl  $19, %r8d
-    shrl  $10, %r9d
-    xorl  %r8d, %edx
-    xorl  %r9d, %edx
+    sha256_schedule_sigma -8, %edx, %r8d, %r9d, 17, 19, 10
     # W[i] = W[i-16] + s0 + W[i-7] + s1
     addl  -64(%rsp,%rcx,4), %eax
     addl  -28(%rsp,%rcx,4), %eax
@@ -175,6 +173,21 @@ sha256_compress:
     popq  %rbp
     ret
 
+.purgem sha256_schedule_sigma
+
+.macro sha256_clear_pad
+    leaq  32(%rsp), %rdi
+    xorl  %eax, %eax
+    movq  $64, %rcx
+    rep   stosb
+.endm
+
+.macro sha256_compress_pad
+    movq  %rsp, %rdi
+    leaq  32(%rsp), %rsi
+    call  sha256_compress
+.endm
+
 # rdi = const uint8_t *data, rsi = size_t len, rdx = uint8_t out32[32]
 .gas_comdat sha256_hash
 .globl sha256_hash
@@ -209,10 +222,7 @@ sha256_hash:
 
     # Final padded block(s)
 2:
-    leaq  32(%rsp), %rdi
-    xorl  %eax, %eax
-    movq  $64, %rcx
-    rep   stosb
+    sha256_clear_pad
 
     # Copy remaining bytes
     leaq  32(%rsp), %rdi
@@ -224,13 +234,8 @@ sha256_hash:
     cmpq  $56, %r13
     jl    3f
     # Need an extra block
-    movq  %rsp, %rdi
-    leaq  32(%rsp), %rsi
-    call  sha256_compress
-    leaq  32(%rsp), %rdi
-    xorl  %eax, %eax
-    movq  $64, %rcx
-    rep   stosb
+    sha256_compress_pad
+    sha256_clear_pad
 3:
     # Append 64-bit big-endian bit length at offset 56 of block (rsp+88)
     movq  %r14, %rax
@@ -238,9 +243,7 @@ sha256_hash:
     bswapq %rax
     movq  %rax, 88(%rsp)
 
-    movq  %rsp, %rdi
-    leaq  32(%rsp), %rsi
-    call  sha256_compress
+    sha256_compress_pad
 
     # Write 32-byte big-endian digest to out32
     xorq  %rcx, %rcx
@@ -259,6 +262,9 @@ sha256_hash:
     popq  %r12
     ret
 
+.purgem sha256_clear_pad
+.purgem sha256_compress_pad
+
 # rdi = const uint8_t *data, rsi = size_t len, rdx = char out_hex[65] (NUL-terminated)
 .gas_comdat sha256_hex
 .globl sha256_hex
@@ -269,21 +275,11 @@ sha256_hex:
     movq  %rsp, %rdx
     call  sha256_hash
 
-    leaq  .Lsha256_hextab(%rip), %r8
-    xorq  %rcx, %rcx
-1:
-    movzbl (%rsp,%rcx,1), %eax
-    movl  %eax, %edx
-    shrl  $4, %edx
-    andl  $0xf, %eax
-    movb  (%r8,%rdx,1), %dl
-    movb  (%r8,%rax,1), %al
-    movb  %dl, (%r12,%rcx,2)
-    movb  %al, 1(%r12,%rcx,2)
-    incq  %rcx
-    cmpq  $32, %rcx
-    jl    1b
-    movb  $0, 64(%r12)
+    movq  %rsp, %rdi
+    movl  $32, %esi
+    movq  %r12, %rdx
+    std_hex_encode_body .Lsha256_hextab
+    movb  $0, (%rdx)
 
     addq  $40, %rsp
     popq  %r12

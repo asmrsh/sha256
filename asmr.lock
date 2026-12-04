@@ -5,3 +5,29 @@ asmr_lock_version = 2
 version = "0.1.6"
 dl = "https://github.com/asmrsh/gas-macros/releases/download/v0.1.6/gas-macros-0.1.6.tar.gz"
 cksum = "c25a5f27ce96e7fc855e5e5cf9154c60c2dabcd30f9c31d426fd989f42ecd318"
+
+[pkg.std]
+version = "0.5.3"
+dl = "https://github.com/asmrsh/std/releases/download/v0.5.3/std-0.5.3.tar.gz"
+cksum = "af980896048850ddf370aa45a87cd8b5295645b95c9d6ac4de42f03e18d29faf"
+
+[pkg.std.deps]
+linux = "^0.2"
+mem = "^0.3"
+gas-macros = "^0.1.2"
+
+[pkg.linux]
+version = "0.2.1"
+dl = "https://github.com/asmrsh/linux/releases/download/v0.2.1/linux-0.2.1.tar.gz"
+cksum = "555072ad04a734f0a57dc43d90fe5d91805e978bbd62e1851fd64eb7d9a4f1e2"
+
+[pkg.linux.deps]
+gas-macros = "^0.1.2"
+
+[pkg.mem]
+version = "0.3.1"
+dl = "https://github.com/asmrsh/mem/releases/download/v0.3.1/mem-0.3.1.tar.gz"
+cksum = "7c122896d65c20becbbb366ef248118df286865c3425a3ab074a349593772992"
+
+[pkg.mem.deps]
+gas-macros = "^0.1.2"

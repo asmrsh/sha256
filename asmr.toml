@@ -1,6 +1,6 @@
 [package]
 name = "sha256"
-version = "0.2.1"
+version = "0.2.2"
 kind = "lib"
 arch = ["x86_64"]
 os = ["linux"]
@@ -13,3 +13,4 @@ license = "MIT"
 
 [dependencies]
 gas-macros = "^0.1.2"
+std = "^0.5.3"
