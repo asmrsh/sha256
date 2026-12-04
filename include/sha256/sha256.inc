@@ -3,6 +3,7 @@
 
 .ifndef SHA256_INC
 .equ SHA256_INC, 1
+.include "gas-macros/stack.inc"
 
 .include "gas-macros/elf.inc"
 .include "std/hex.inc"
@@ -65,12 +66,7 @@ sha256_iv:
 .gas_comdat sha256_compress
 .globl sha256_compress
 sha256_compress:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq  $288, %rsp       # [rsp..rsp+255] = W[64], [rsp+256] = state ptr
 
     movq  %rdi, 256(%rsp)
@@ -165,12 +161,7 @@ sha256_compress:
     .endr
 
     addq  $288, %rsp
-    popq  %r15
-    popq  %r14
-    popq  %r13
-    popq  %r12
-    popq  %rbx
-    popq  %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 
 .purgem sha256_schedule_sigma
@@ -192,10 +183,7 @@ sha256_compress:
 .gas_comdat sha256_hash
 .globl sha256_hash
 sha256_hash:
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push r12, r13, r14, r15
     subq  $128, %rsp         # [rsp..31] = state[8], [rsp+32..95] = pad block[64]
 
     movq  %rdi, %r12         # data ptr
@@ -256,10 +244,7 @@ sha256_hash:
     jl    4b
 
     addq  $128, %rsp
-    popq  %r15
-    popq  %r14
-    popq  %r13
-    popq  %r12
+    gas_pop r15, r14, r13, r12
     ret
 
 .purgem sha256_clear_pad
