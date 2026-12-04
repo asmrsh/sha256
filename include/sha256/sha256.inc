@@ -247,7 +247,7 @@ sha256_hash:
 .gas_comdat sha256_hex
 .globl sha256_hex
 sha256_hex:
-    pushq %r12
+    gas_push r12
     subq  $40, %rsp
     movq  %rdx, %r12
     movq  %rsp, %rdx
@@ -260,7 +260,7 @@ sha256_hex:
     movb  $0, (%rdx)
 
     addq  $40, %rsp
-    popq  %r12
+    gas_pop r12
     ret
 
 .text
