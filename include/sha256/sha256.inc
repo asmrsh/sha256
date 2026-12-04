@@ -77,7 +77,7 @@ sha256_iv:
 # rdi = uint32_t state[8], rsi = const uint8_t block[64]
 .gas_comdat sha256_compress
 .globl sha256_compress
-sha256_compress:
+sha256_compress: # asmr-api: in: rdi, rsi | clobber: rax, rcx, rdx, rdi, r8, r9, r10, r11 | ret: rax
     gas_push rbp, rbx, r12, r13, r14, r15
     subq  $288, %rsp       # [rsp..rsp+255] = W[64], [rsp+256] = state ptr
 
