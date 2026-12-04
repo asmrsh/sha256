@@ -17,6 +17,9 @@ license = "MIT"
 gas-macros = "0.1.9"
 std = "0.5.5"
 
+[reuse]
+code_fingerprints = true
+
 [reuse.includes]
 "gas-macros/elf.inc" = [".gas_comdat"]
 "gas-macros/stack.inc" = ["gas_push", "gas_pop"]
