@@ -102,10 +102,8 @@ sha256_compress: # asmr-api: in: rdi, rsi | clobber: rax, rcx, rdx, rdi, r8, r9,
     jl    2b
 
     # Working vars: a=r8d, b=r9d, c=r10d, d=r11d, e=r12d, f=r13d, g=r14d, h=r15d
-    .set .Lsha256_offset, 0
-    .irp reg, %r8d, %r9d, %r10d, %r11d, %r12d, %r13d, %r14d, %r15d
-        movl  .Lsha256_offset(%rdi), \reg
-        .set .Lsha256_offset, .Lsha256_offset + 4
+    .irp id, 8, 9, 10, 11, 12, 13, 14, 15
+        movl  (\id-8)*4(%rdi), %r\id\()d
     .endr
 
     leaq  sha256_k(%rip), %rbp
@@ -159,10 +157,8 @@ sha256_compress: # asmr-api: in: rdi, rsi | clobber: rax, rcx, rdx, rdi, r8, r9,
     jl    3b
 
     movq  256(%rsp), %rdi
-    .set .Lsha256_offset, 0
-    .irp reg, %r8d, %r9d, %r10d, %r11d, %r12d, %r13d, %r14d, %r15d
-        addl  \reg, .Lsha256_offset(%rdi)
-        .set .Lsha256_offset, .Lsha256_offset + 4
+    .irp id, 8, 9, 10, 11, 12, 13, 14, 15
+        addl  %r\id\()d, (\id-8)*4(%rdi)
     .endr
 
     addq  $288, %rsp
