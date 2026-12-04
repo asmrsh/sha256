@@ -174,9 +174,9 @@ sha256_compress: # asmr-api: in: rdi, rsi | clobber: rax, rcx, rdx, rdi, r8, r9,
     rep   stosb
 .endm
 
-.macro sha256_compress_pad
+.macro sha256_compress_block load, block
     movq  %rsp, %rdi
-    leaq  32(%rsp), %rsi
+    \load \block, %rsi
     call  sha256_compress
 .endm
 
@@ -202,9 +202,7 @@ sha256_hash:
 1:
     cmpq  $64, %r13
     jl    2f
-    movq  %rsp, %rdi
-    movq  %r12, %rsi
-    call  sha256_compress
+    sha256_compress_block movq, %r12
     addq  $64, %r12
     subq  $64, %r13
     jmp   1b
@@ -223,7 +221,7 @@ sha256_hash:
     cmpq  $56, %r13
     jl    3f
     # Need an extra block
-    sha256_compress_pad
+    sha256_compress_block leaq, 32(%rsp)
     sha256_clear_pad
 3:
     # Append 64-bit big-endian bit length at offset 56 of block (rsp+88)
@@ -232,7 +230,7 @@ sha256_hash:
     bswapq %rax
     movq  %rax, 88(%rsp)
 
-    sha256_compress_pad
+    sha256_compress_block leaq, 32(%rsp)
 
     # Write 32-byte big-endian digest to out32
     sha256_swap_copy %rsp, %r15, 8
@@ -242,7 +240,7 @@ sha256_hash:
     ret
 
 .purgem sha256_clear_pad
-.purgem sha256_compress_pad
+.purgem sha256_compress_block
 .purgem sha256_swap_copy
 
 # rdi = const uint8_t *data, rsi = size_t len, rdx = char out_hex[65] (NUL-terminated)
